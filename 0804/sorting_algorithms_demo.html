@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排序算法可视化演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .array-bar {
+            transition: all 0.3s ease;
+        }
+        .comparing {
+            background-color: #ef4444 !important;
+        }
+        .sorted {
+            background-color: #10b981 !important;
+        }
+        .current {
+            background-color: #f59e0b !important;
+        }
+        .pivot {
+            background-color: #8b5cf6 !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 标题 -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">排序算法可视化演示</h1>
+            <p class="text-gray-600 text-lg">交互式学习排序算法的原理和过程</p>
+        </div>
+
+        <!-- 控制面板 -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 算法选择 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">选择排序算法</label>
+                    <select id="algorithmSelect" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="bubble">冒泡排序</option>
+                        <option value="selection">选择排序</option>
+                        <option value="insertion">插入排序</option>
+                        <option value="quick">快速排序</option>
+                        <option value="merge">归并排序</option>
+                        <option value="heap">堆排序</option>
+                    </select>
+                </div>
+
+                <!-- 数组大小 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">数组大小</label>
+                    <input type="range" id="arraySize" min="5" max="50" value="20" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>5</span>
+                        <span id="arraySizeValue">20</span>
+                        <span>50</span>
+                    </div>
+                </div>
+
+                <!-- 动画速度 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">动画速度</label>
+                    <input type="range" id="animationSpeed" min="1" max="10" value="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>慢</span>
+                        <span id="speedValue">中等</span>
+                        <span>快</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 控制按钮 -->
+            <div class="flex flex-wrap gap-4 mt-6">
+                <button id="generateBtn" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors">生成新数组</button>
+                <button id="startBtn" class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition-colors">开始排序</button>
+                <button id="pauseBtn" class="px-4 py-2 bg-yellow-500 text-white rounded-md hover:bg-yellow-600 transition-colors" disabled>暂停</button>
+                <button id="resetBtn" class="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors">重置</button>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="customArray" placeholder="自定义数组 (用逗号分隔)" class="px-3 py-2 border border-gray-300 rounded-md text-sm">
+                    <button id="setCustomBtn" class="px-3 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-sm">设置</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 算法信息 -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4" id="algorithmTitle">冒泡排序</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">算法描述</h3>
+                    <p class="text-gray-600" id="algorithmDescription"></p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">时间复杂度</h3>
+                    <div class="space-y-1 text-sm">
+                        <div>最好情况: <span id="bestCase" class="font-mono text-green-600"></span></div>
+                        <div>平均情况: <span id="averageCase" class="font-mono text-blue-600"></span></div>
+                        <div>最坏情况: <span id="worstCase" class="font-mono text-red-600"></span></div>
+                        <div>空间复杂度: <span id="spaceComplexity" class="font-mono text-purple-600"></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 可视化区域 -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-semibold text-gray-800">可视化演示</h3>
+                <div class="text-sm text-gray-600">
+                    <span>比较次数: <span id="comparisons" class="font-bold text-blue-600">0</span></span>
+                    <span class="ml-4">交换次数: <span id="swaps" class="font-bold text-red-600">0</span></span>
+                </div>
+            </div>
+            <div id="arrayContainer" class="flex items-end justify-center space-x-1 min-h-64 p-4 bg-gray-50 rounded-lg"></div>
+        </div>
+
+        <!-- 图例 -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">颜色说明</h3>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-blue-500 rounded"></div>
+                    <span class="text-sm">未排序</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-red-500 rounded"></div>
+                    <span class="text-sm">正在比较</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-yellow-500 rounded"></div>
+                    <span class="text-sm">当前元素</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-purple-500 rounded"></div>
+                    <span class="text-sm">基准元素</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-green-500 rounded"></div>
+                    <span class="text-sm">已排序</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SortingVisualizer {
+            constructor() {
+                this.array = [];
+                this.originalArray = [];
+                this.isRunning = false;
+                this.isPaused = false;
+                this.animationSpeed = 200;
+                this.comparisons = 0;
+                this.swaps = 0;
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.generateRandomArray();
+                this.updateAlgorithmInfo();
+            }
+
+            initializeElements() {
+                this.algorithmSelect = document.getElementById('algorithmSelect');
+                this.arraySize = document.getElementById('arraySize');
+                this.arraySizeValue = document.getElementById('arraySizeValue');
+                this.animationSpeedSlider = document.getElementById('animationSpeed');
+                this.speedValue = document.getElementById('speedValue');
+                this.generateBtn = document.getElementById('generateBtn');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.customArray = document.getElementById('customArray');
+                this.setCustomBtn = document.getElementById('setCustomBtn');
+                this.arrayContainer = document.getElementById('arrayContainer');
+                this.comparisonsSpan = document.getElementById('comparisons');
+                this.swapsSpan = document.getElementById('swaps');
+            }
+
+            setupEventListeners() {
+                this.algorithmSelect.addEventListener('change', () => this.updateAlgorithmInfo());
+                this.arraySize.addEventListener('input', () => {
+                    this.arraySizeValue.textContent = this.arraySize.value;
+                    if (!this.isRunning) this.generateRandomArray();
+                });
+                this.animationSpeedSlider.addEventListener('input', () => {
+                    const speed = parseInt(this.animationSpeedSlider.value);
+                    this.animationSpeed = 1100 - (speed * 100);
+                    const speedLabels = ['最慢', '很慢', '慢', '较慢', '中慢', '中等', '中快', '较快', '快', '最快'];
+                    this.speedValue.textContent = speedLabels[speed - 1];
+                });
+                this.generateBtn.addEventListener('click', () => this.generateRandomArray());
+                this.startBtn.addEventListener('click', () => this.startSorting());
+                this.pauseBtn.addEventListener('click', () => this.pauseSorting());
+                this.resetBtn.addEventListener('click', () => this.resetArray());
+                this.setCustomBtn.addEventListener('click', () => this.setCustomArray());
+            }
+
+            generateRandomArray() {
+                if (this.isRunning) return;
+                const size = parseInt(this.arraySize.value);
+                this.array = Array.from({length: size}, () => Math.floor(Math.random() * 300) + 10);
+                this.originalArray = [...this.array];
+                this.renderArray();
+                this.resetCounters();
+            }
+
+            setCustomArray() {
+                if (this.isRunning) return;
+                const input = this.customArray.value.trim();
+                if (!input) return;
+                
+                try {
+                    const customArr = input.split(',').map(num => {
+                        const parsed = parseInt(num.trim());
+                        if (isNaN(parsed) || parsed < 1 || parsed > 400) {
+                            throw new Error('无效数字');
+                        }
+                        return parsed;
+                    });
+                    
+                    if (customArr.length < 2) {
+                        alert('请至少输入2个数字');
+                        return;
+                    }
+                    
+                    this.array = customArr;
+                    this.originalArray = [...this.array];
+                    this.arraySize.value = this.array.length;
+                    this.arraySizeValue.textContent = this.array.length;
+                    this.renderArray();
+                    this.resetCounters();
+                    this.customArray.value = '';
+                } catch (error) {
+                    alert('请输入有效的数字序列（1-400之间，用逗号分隔）');
+                }
+            }
+
+            renderArray() {
+                this.arrayContainer.innerHTML = '';
+                const maxValue = Math.max(...this.array);
+                const containerWidth = this.arrayContainer.clientWidth;
+                const barWidth = Math.max(8, Math.min(40, (containerWidth - this.array.length * 2) / this.array.length));
+                
+                this.array.forEach((value, index) => {
+                    const bar = document.createElement('div');
+                    bar.className = 'array-bar bg-blue-500 rounded-t-sm';
+                    bar.style.width = `${barWidth}px`;
+                    bar.style.height = `${(value / maxValue) * 250}px`;
+                    bar.style.display = 'flex';
+                    bar.style.alignItems = 'end';
+                    bar.style.justifyContent = 'center';
+                    bar.style.color = 'white';
+                    bar.style.fontSize = '10px';
+                    bar.style.fontWeight = 'bold';
+                    bar.textContent = value;
+                    bar.dataset.index = index;
+                    this.arrayContainer.appendChild(bar);
+                });
+            }
+
+            resetCounters() {
+                this.comparisons = 0;
+                this.swaps = 0;
+                this.updateCounters();
+            }
+
+            updateCounters() {
+                this.comparisonsSpan.textContent = this.comparisons;
+                this.swapsSpan.textContent = this.swaps;
+            }
+
+            async startSorting() {
+                if (this.isRunning) return;
+                
+                this.isRunning = true;
+                this.isPaused = false;
+                this.startBtn.disabled = true;
+                this.pauseBtn.disabled = false;
+                this.generateBtn.disabled = true;
+                this.resetCounters();
+
+                const algorithm = this.algorithmSelect.value;
+                
+                try {
+                    switch (algorithm) {
+                        case 'bubble':
+                            await this.bubbleSort();
+                            break;
+                        case 'selection':
+                            await this.selectionSort();
+                            break;
+                        case 'insertion':
+                            await this.insertionSort();
+                            break;
+                        case 'quick':
+                            await this.quickSort(0, this.array.length - 1);
+                            break;
+                        case 'merge':
+                            await this.mergeSort(0, this.array.length - 1);
+                            break;
+                        case 'heap':
+                            await this.heapSort();
+                            break;
+                    }
+                    
+                    if (!this.isPaused) {
+                        await this.markAllSorted();
+                    }
+                } catch (error) {
+                    console.error('排序过程中出现错误:', error);
+                }
+                
+                this.isRunning = false;
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                this.generateBtn.disabled = false;
+            }
+
+            pauseSorting() {
+                this.isPaused = true;
+                this.isRunning = false;
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                this.generateBtn.disabled = false;
+            }
+
+            resetArray() {
+                this.isPaused = true;
+                this.isRunning = false;
+                this.array = [...this.originalArray];
+                this.renderArray();
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                this.generateBtn.disabled = false;
+                this.resetCounters();
+            }
+
+            async sleep() {
+                if (this.isPaused) throw new Error('Paused');
+                return new Promise(resolve => setTimeout(resolve, this.animationSpeed));
+            }
+
+            async highlightBars(indices, className) {
+                const bars = this.arrayContainer.children;
+                indices.forEach(index => {
+                    if (bars[index]) {
+                        bars[index].classList.remove('comparing', 'current', 'pivot', 'sorted');
+                        bars[index].classList.add(className);
+                    }
+                });
+                await this.sleep();
+            }
+
+            async swap(i, j) {
+                [this.array[i], this.array[j]] = [this.array[j], this.array[i]];
+                this.swaps++;
+                this.updateCounters();
+                
+                const bars = this.arrayContainer.children;
+                const temp = bars[i].style.height;
+                const tempText = bars[i].textContent;
+                bars[i].style.height = bars[j].style.height;
+                bars[i].textContent = bars[j].textContent;
+                bars[j].style.height = temp;
+                bars[j].textContent = tempText;
+                
+                await this.sleep();
+            }
+
+            async bubbleSort() {
+                const n = this.array.length;
+                for (let i = 0; i < n - 1; i++) {
+                    for (let j = 0; j < n - i - 1; j++) {
+                        this.comparisons++;
+                        this.updateCounters();
+                        
+                        await this.highlightBars([j, j + 1], 'comparing');
+                        
+                        if (this.array[j] > this.array[j + 1]) {
+                            await this.swap(j, j + 1);
+                        }
+                        
+                        this.arrayContainer.children[j].classList.remove('comparing');
+                        this.arrayContainer.children[j + 1].classList.remove('comparing');
+                    }
+                    this.arrayContainer.children[n - i - 1].classList.add('sorted');
+                }
+            }
+
+            async selectionSort() {
+                const n = this.array.length;
+                for (let i = 0; i < n - 1; i++) {
+                    let minIdx = i;
+                    await this.highlightBars([i], 'current');
+                    
+                    for (let j = i + 1; j < n; j++) {
+                        this.comparisons++;
+                        this.updateCounters();
+                        
+                        await this.highlightBars([j, minIdx], 'comparing');
+                        
+                        if (this.array[j] < this.array[minIdx]) {
+                            this.arrayContainer.children[minIdx].classList.remove('comparing');
+                            minIdx = j;
+                        } else {
+                            this.arrayContainer.children[j].classList.remove('comparing');
+                        }
+                    }
+                    
+                    if (minIdx !== i) {
+                        await this.swap(i, minIdx);
+                    }
+                    
+                    this.arrayContainer.children[i].classList.remove('current', 'comparing');
+                    this.arrayContainer.children[i].classList.add('sorted');
+                    if (minIdx < n) this.arrayContainer.children[minIdx].classList.remove('comparing');
+                }
+            }
+
+            async insertionSort() {
+                const n = this.array.length;
+                this.arrayContainer.children[0].classList.add('sorted');
+                
+                for (let i = 1; i < n; i++) {
+                    let key = this.array[i];
+                    let j = i - 1;
+                    
+                    await this.highlightBars([i], 'current');
+                    
+                    while (j >= 0 && this.array[j] > key) {
+                        this.comparisons++;
+                        this.updateCounters();
+                        
+                        await this.highlightBars([j, j + 1], 'comparing');
+                        
+                        this.array[j + 1] = this.array[j];
+                        this.swaps++;
+                        this.updateCounters();
+                        
+                        const bars = this.arrayContainer.children;
+                        bars[j + 1].style.height = bars[j].style.height;
+                        bars[j + 1].textContent = bars[j].textContent;
+                        
+                        this.arrayContainer.children[j].classList.remove('comparing');
+                        this.arrayContainer.children[j + 1].classList.remove('comparing');
+                        j--;
+                    }
+                    
+                    this.array[j + 1] = key;
+                    const bars = this.arrayContainer.children;
+                    bars[j + 1].style.height = `${(key / Math.max(...this.array)) * 250}px`;
+                    bars[j + 1].textContent = key;
+                    
+                    this.arrayContainer.children[i].classList.remove('current');
+                    this.arrayContainer.children[j + 1].classList.add('sorted');
+                }
+            }
+
+            async quickSort(low, high) {
+                if (low < high) {
+                    const pi = await this.partition(low, high);
+                    await this.quickSort(low, pi - 1);
+                    await this.quickSort(pi + 1, high);
+                }
+            }
+
+            async partition(low, high) {
+                const pivot = this.array[high];
+                await this.highlightBars([high], 'pivot');
+                
+                let i = low - 1;
+                
+                for (let j = low; j < high; j++) {
+                    this.comparisons++;
+                    this.updateCounters();
+                    
+                    await this.highlightBars([j], 'comparing');
+                    
+                    if (this.array[j] <= pivot) {
+                        i++;
+                        if (i !== j) {
+                            await this.swap(i, j);
+                        }
+                    }
+                    
+                    this.arrayContainer.children[j].classList.remove('comparing');
+                }
+                
+                await this.swap(i + 1, high);
+                this.arrayContainer.children[high].classList.remove('pivot');
+                return i + 1;
+            }
+
+            async mergeSort(left, right) {
+                if (left < right) {
+                    const mid = Math.floor((left + right) / 2);
+                    await this.mergeSort(left, mid);
+                    await this.mergeSort(mid + 1, right);
+                    await this.merge(left, mid, right);
+                }
+            }
+
+            async merge(left, mid, right) {
+                const leftArr = this.array.slice(left, mid + 1);
+                const rightArr = this.array.slice(mid + 1, right + 1);
+                
+                let i = 0, j = 0, k = left;
+                
+                while (i < leftArr.length && j < rightArr.length) {
+                    this.comparisons++;
+                    this.updateCounters();
+                    
+                    await this.highlightBars([k], 'current');
+                    
+                    if (leftArr[i] <= rightArr[j]) {
+                        this.array[k] = leftArr[i];
+                        i++;
+                    } else {
+                        this.array[k] = rightArr[j];
+                        j++;
+                    }
+                    
+                    const bars = this.arrayContainer.children;
+                    bars[k].style.height = `${(this.array[k] / Math.max(...this.array)) * 250}px`;
+                    bars[k].textContent = this.array[k];
+                    
+                    this.swaps++;
+                    this.updateCounters();
+                    this.arrayContainer.children[k].classList.remove('current');
+                    k++;
+                }
+                
+                while (i < leftArr.length) {
+                    this.array[k] = leftArr[i];
+                    const bars = this.arrayContainer.children;
+                    bars[k].style.height = `${(this.array[k] / Math.max(...this.array)) * 250}px`;
+                    bars[k].textContent = this.array[k];
+                    i++;
+                    k++;
+                }
+                
+                while (j < rightArr.length) {
+                    this.array[k] = rightArr[j];
+                    const bars = this.arrayContainer.children;
+                    bars[k].style.height = `${(this.array[k] / Math.max(...this.array)) * 250}px`;
+                    bars[k].textContent = this.array[k];
+                    j++;
+                    k++;
+                }
+            }
+
+            async heapSort() {
+                const n = this.array.length;
+                
+                // 构建最大堆
+                for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+                    await this.heapify(n, i);
+                }
+                
+                // 逐个提取元素
+                for (let i = n - 1; i > 0; i--) {
+                    await this.swap(0, i);
+                    this.arrayContainer.children[i].classList.add('sorted');
+                    await this.heapify(i, 0);
+                }
+            }
+
+            async heapify(n, i) {
+                let largest = i;
+                let left = 2 * i + 1;
+                let right = 2 * i + 2;
+                
+                if (left < n) {
+                    this.comparisons++;
+                    this.updateCounters();
+                    await this.highlightBars([left, largest], 'comparing');
+                    if (this.array[left] > this.array[largest]) {
+                        largest = left;
+                    }
+                    this.arrayContainer.children[left].classList.remove('comparing');
+                    this.arrayContainer.children[i].classList.remove('comparing');
+                }
+                
+                if (right < n) {
+                    this.comparisons++;
+                    this.updateCounters();
+                    await this.highlightBars([right, largest], 'comparing');
+                    if (this.array[right] > this.array[largest]) {
+                        largest = right;
+                    }
+                    this.arrayContainer.children[right].classList.remove('comparing');
+                    this.arrayContainer.children[largest].classList.remove('comparing');
+                }
+                
+                if (largest !== i) {
+                    await this.swap(i, largest);
+                    await this.heapify(n, largest);
+                }
+            }
+
+            async markAllSorted() {
+                for (let i = 0; i < this.array.length; i++) {
+                    this.arrayContainer.children[i].classList.add('sorted');
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+            }
+
+            updateAlgorithmInfo() {
+                const algorithm = this.algorithmSelect.value;
+                const algorithms = {
+                    bubble: {
+                        title: '冒泡排序 (Bubble Sort)',
+                        description: '比较相邻的元素，如果前一个比后一个大，就交换它们的位置。重复这个过程直到没有需要交换的元素。',
+                        best: 'O(n)',
+                        average: 'O(n²)',
+                        worst: 'O(n²)',
+                        space: 'O(1)'
+                    },
+                    selection: {
+                        title: '选择排序 (Selection Sort)',
+                        description: '每次从未排序的元素中选择最小的元素，然后将其放到已排序序列的末尾。',
+                        best: 'O(n²)',
+                        average: 'O(n²)',
+                        worst: 'O(n²)',
+                        space: 'O(1)'
+                    },
+                    insertion: {
+                        title: '插入排序 (Insertion Sort)',
+                        description: '将元素插入到已排序序列中的正确位置。从第二个元素开始，逐个插入到前面已排序的序列中。',
+                        best: 'O(n)',
+                        average: 'O(n²)',
+                        worst: 'O(n²)',
+                        space: 'O(1)'
+                    },
+                    quick: {
+                        title: '快速排序 (Quick Sort)',
+                        description: '选择一个基准元素，将数组分为两部分：小于基准的和大于基准的，然后递归地对这两部分进行排序。',
+                        best: 'O(n log n)',
+                        average: 'O(n log n)',
+                        worst: 'O(n²)',
+                        space: 'O(log n)'
+                    },
+                    merge: {
+                        title: '归并排序 (Merge Sort)',
+                        description: '采用分治法，将数组分成两半，分别排序，然后合并两个已排序的部分。',
+                        best: 'O(n log n)',
+                        average: 'O(n log n)',
+                        worst: 'O(n log n)',
+                        space: 'O(n)'
+                    },
+                    heap: {
+                        title: '堆排序 (Heap Sort)',
+                        description: '利用堆这种数据结构设计的排序算法。首先将数组构建成最大堆，然后重复提取最大元素。',
+                        best: 'O(n log n)',
+                        average: 'O(n log n)',
+                        worst: 'O(n log n)',
+                        space: 'O(1)'
+                    }
+                };
+
+                const info = algorithms[algorithm];
+                document.getElementById('algorithmTitle').textContent = info.title;
+                document.getElementById('algorithmDescription').textContent = info.description;
+                document.getElementById('bestCase').textContent = info.best;
+                document.getElementById('averageCase').textContent = info.average;
+                document.getElementById('worstCase').textContent = info.worst;
+                document.getElementById('spaceComplexity').textContent = info.space;
+            }
+        }
+
+        // 初始化应用
+        window.addEventListener('DOMContentLoaded', () => {
+            new SortingVisualizer();
+        });
+    </script>
+</body>
+</html>
